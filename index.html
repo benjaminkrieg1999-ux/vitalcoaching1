@@ -257,7 +257,8 @@ th:nth-child(3){color:var(--u)}
 .btools svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .btools hr{border:0;height:1px;background:#57f0d433;margin:2px 6px}
 .btip{position:absolute;left:0;top:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .15s;background:#031210e6;border:1px solid #57f0d466;color:#eafaf5;font:600 13.5px "Schibsted Grotesk Variable",system-ui,sans-serif;padding:6px 10px;border-radius:8px;white-space:nowrap}
-.bhint{position:absolute;left:18px;top:74px;z-index:2;font-size:13px;color:#7fb3a6;pointer-events:none;max-width:60%}
+.used .bhint{opacity:0}
+.bhint{transition:opacity .6s;position:absolute;left:18px;top:74px;z-index:2;font-size:13px;color:#7fb3a6;pointer-events:none;max-width:60%}
 .bcred{position:absolute;left:18px;right:70px;bottom:14px;z-index:2;font-size:11.5px;line-height:1.35;color:#6f9a8f}
 .bcred a{color:#8fc7b9}
 .bload{position:absolute;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 45%,#0b2f29ee,#031210f2);transition:opacity .8s,visibility .8s}
@@ -316,7 +317,7 @@ th:nth-child(3){color:var(--u)}
 <div class="hud" id="bh-b"><span id="bhud2">Ebene 4 von 5</span><br><span id="bhud3"></span></div>
 <div class="btools" id="btools" aria-label="Ansicht steuern"><button type="button" data-t="in" aria-label="Hineinzoomen"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M10.5 7.5v6M7.5 10.5h6"/></svg></button><button type="button" data-t="out" aria-label="Herauszoomen"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20M7.5 10.5h6"/></svg></button><button type="button" data-t="reset" aria-label="Ganzer Körper"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><hr><button type="button" data-t="front" aria-label="Ansicht von vorn">Vorn</button><button type="button" data-t="side" aria-label="Ansicht von der Seite">Seite</button><button type="button" data-t="back" aria-label="Ansicht von hinten">Hinten</button></div>
 <div class="btip" id="btip"></div>
-<p class="bhint">Ziehen zum Drehen. Klicken und scrollen oder + und − zum Zoomen. Tippen Sie auf eine Struktur.</p>
+<p class="bhint">Ziehen zum Drehen, mit zwei Fingern zoomen oder + und − nutzen. Tippen Sie auf eine Struktur.</p>
 <p class="bcred">3D-Anatomie: BodyParts3D © DBCLS, Human Reference Atlas (HuBMAP), MakeHuman (CC0); angepasst von open-anatomy-3d und für diese Seite vereinfacht. <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a></p>
 <div class="bload" id="bload" role="status"><svg viewBox="0 0 84 170" aria-hidden="true"><ellipse cx="42" cy="16" rx="11" ry="14"/><path d="M42 30v6M18 44q24-12 48 0l6 50M18 44l-6 50M30 44l2 52-4 70M54 44l-2 52 4 70M32 96h20"/><rect class="scan" x="0" y="4" width="84" height="2" fill="#57f0d4" stroke="none"/></svg><b>Anatomisches Modell wird geladen</b><div class="bar"><i></i></div><span>Verbindung wird aufgebaut</span></div>
 </div>
@@ -918,8 +919,10 @@ function makeViewer(){
  R.setPixelRatio(Math.min(devicePixelRatio||1,1.75));R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;R.localClippingEnabled=true;
  const sc=new T.Scene(),pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;
  const cam=new T.PerspectiveCamera(26,1,.01,30);
- const ctl=new T.OrbitControls(cam,cv);cv.style.touchAction='pan-y';Object.assign(ctl,{enableDamping:true,dampingFactor:.075,minDistance:.16,maxDistance:6,rotateSpeed:.7,zoomSpeed:.9,panSpeed:.8,autoRotate:true,autoRotateSpeed:.45,enableZoom:false});
- let touched=false;cv.addEventListener('pointerdown',()=>{touched=true;ctl.enableZoom=true;ctl.autoRotate=false;idle=0;stage.classList.add('live')});cv.addEventListener('pointerleave',()=>{ctl.enableZoom=false;stage.classList.remove('live');tip.style.opacity=0;hov(null)});
+ const ctl=new T.OrbitControls(cam,cv);cv.style.touchAction='pan-y';Object.assign(ctl,{enableDamping:true,dampingFactor:.075,minDistance:.16,maxDistance:6,rotateSpeed:.7,zoomSpeed:.9,panSpeed:.8,autoRotate:true,autoRotateSpeed:.45,enableZoom:true});const minD=()=>depthNow===0?.9:.16;let depthNow=3;
+ let touched=false;cv.addEventListener('pointerdown',()=>{touched=true;ctl.autoRotate=false;idle=0;stage.classList.add('live','used')});cv.addEventListener('pointerleave',()=>{stage.classList.remove('live');tip.style.opacity=0;hov(null)});
+ stage.addEventListener('wheel',e=>{if(!(e.ctrlKey||e.metaKey))e.stopPropagation();else{touched=true;tw=null;idle=0}},{capture:true});
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()});
  sc.add(new T.HemisphereLight(0xd7f3ff,0x0a1411,.32));
  const key=new T.DirectionalLight(0xfff1e2,1.05);key.position.set(1.6,2.6,2.4);sc.add(key);
  const rim=new T.DirectionalLight(0x57f0d4,1.6);rim.position.set(-2.2,1.8,-2.6);sc.add(rim);
@@ -966,7 +969,7 @@ function makeViewer(){
   if(M)sc.remove(M.root);M=models[sx];sc.add(M.root);meshes=M.list;box=M.box;meshes.forEach(m=>{m.userData.sw=m.userData.gw=0});applyDepth(depth);if(!first){select(cur);focusAll(0);reveal=performance.now()}else focusAll(0)}
  function applyDepth(d){meshes.forEach(m=>{const u=m.userData;const L=u.l;
   u.ts=L===d?1:0;u.tg=L===d?0:L===0?(d===0?0:.5):L<d?(L===2?(d===3?.13:.1):d-L===1?.26:0):(L===d+1?.08:0)})}
- function setDepth(d,inst){applyDepth(d);if(inst)meshes.forEach(m=>{m.userData.sw=m.userData.ts;m.userData.gw=m.userData.tg});if(!inst)sweep=performance.now()}
+ function setDepth(d,inst){depthNow=d;ctl.minDistance=minD();if(d===0&&cam.position.distanceTo(ctl.target)<.9)focusAll();applyDepth(d);if(inst)meshes.forEach(m=>{m.userData.sw=m.userData.ts;m.userData.gw=m.userData.tg});if(!inst)sweep=performance.now()}
  let sweep=0;
  const eMeshes=id=>{const ks=new Set(MAP[id]||[]);return meshes.filter(m=>ks.has(m.userData.k))};
  function select(id){selK=new Set(MAP[id]||[])}
@@ -979,7 +982,7 @@ function makeViewer(){
   if(id==='haare'){b=box.clone();b.min.y=b.max.y-.3}else{const ms=eMeshes(id);if(!ms.length)return;b=new T.Box3();ms.forEach(m=>b.expandByObject(m))}
   const back=id==='nieren'||id==='wirbelsaeule';const cur=cam.position.clone().sub(ctl.target).normalize();const dir=(back?front.clone().negate():front.clone()).multiplyScalar(.75).add(cur.multiplyScalar(.25));dir.y=Math.max(dir.y,.05);
   const big=id==='blut'||id==='nerven'||id==='knochen'||id==='arme'||id==='oberschenkel'||id==='waden'||id==='rumpf';const f=fit(b,dir,big?1.04:1.3);fly(f.p,f.t)}
- function tool(t){const d=cam.position.clone().sub(ctl.target);if(t==='in'||t==='out'){d.multiplyScalar(t==='in'?.72:1.38);const L=d.length();if(L<ctl.minDistance||L>ctl.maxDistance)return;fly(ctl.target.clone().add(d),ctl.target.clone(),450)}
+ function tool(t){const d=cam.position.clone().sub(ctl.target);if(t==='in'||t==='out'){d.multiplyScalar(t==='in'?.72:1.38);d.setLength(Math.min(ctl.maxDistance,Math.max(minD(),d.length())));fly(ctl.target.clone().add(d),ctl.target.clone(),450)}
   else if(t==='reset')focusAll();else{const L=d.length();const v=t==='front'?front.clone():t==='back'?front.clone().negate():new T.Vector3(front.z,0,0);v.y=.06;fly(ctl.target.clone().add(v.normalize().multiplyScalar(L)),ctl.target.clone(),900)}}
  /* picking */
  const rc=new T.Raycaster(),pt=new T.Vector2();let down=null;
@@ -995,7 +998,7 @@ function makeViewer(){
  function loop(now){if(!run)return;requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;size();
   idle+=dt;if(idle>9&&!tw&&!stage.classList.contains('live'))ctl.autoRotate=true;
   if(tw){const k=Math.min(1,(now-tw.s)/tw.ms),e=ease(k);cam.position.lerpVectors(tw.p0,tw.p2,e);ctl.target.lerpVectors(tw.t0,tw.t2,e);if(k>=1)tw=null}
-  ctl.update();
+  ctl.update();if(!isFinite(cam.position.x+cam.position.y+cam.position.z+ctl.target.x)){tw=null;focusAll(0)}
   const kf=1-Math.exp(-dt*5.5),pulse=.55+.45*Math.sin(now/260);const selAct=selK&&meshes.some(m=>m.userData.ts>0&&selK.has(m.userData.k)&&m.userData.sys!=='skin');
   meshes.forEach(m=>{const u=m.userData;u.sw+=(u.ts-u.sw)*kf;u.gw+=(u.tg-u.gw)*kf;if(Math.abs(u.ts-u.sw)<.002)u.sw=u.ts;if(Math.abs(u.tg-u.gw)<.002)u.gw=u.tg;
    const s=m.material,isSel=selK&&selK.has(u.k),isHov=hovE&&(MAP[hovE.id]||[]).includes(u.k);
